@@ -49,6 +49,19 @@ def test_window_scales_to_kernel_counts():
     assert r["top"]["syn"][0][0] == "2.2.2.2"
 
 
+def test_window_tracks_src_bytes_per_protocol():
+    w = sensor.Window()
+    for _ in range(100):
+        w.add(ipv4(6, "198.51.100.1", tcp_flags(0x10) + b"\0" * 1000))
+    w.add(ipv4(17, "198.51.100.1", b"\0" * 8))
+    w.add(ipv4(1, "198.51.100.1", b"\0" * 8))
+    r = w.result(1.0)
+    assert r["top"]["tcp"][0][0] == "198.51.100.1"
+    assert r["top"]["tcp"][0][2] > 0.8
+    assert r["top"]["udp"][0][2] == 0.0
+    assert r["top"]["icmp"][0][2] == 0.0
+
+
 def ipv4_ttl(proto: int, src: str, ttl: int, l4: bytes = b"") -> bytes:
     pkt = bytearray(ipv4(proto, src, l4))
     pkt[8] = ttl

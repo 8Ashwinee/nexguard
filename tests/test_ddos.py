@@ -68,3 +68,18 @@ def test_loopback_clients_not_counted(env):
     mon, _ = make_monitor(env)
     s = mon.tick(0.0, NET1, [tcp([("0100007F", 1)] * 5), HDR], None, TH)
     assert s.top_ips == [] and s.established == 5
+
+
+def test_deescalation_to_level_1_resets_notified_level(env):
+    mon, msgs = make_monitor(env)
+    lvl2 = tcp([("0A00A8C0", 3)] * 600)
+    lvl1 = tcp([("0A00A8C0", 3)] * 150)
+    mon.tick(100.0, NET1, [lvl2, HDR], None, TH)
+    mon.tick(105.0, NET1, [lvl2, HDR], None, TH)
+    assert mon.level == 2 and len(msgs) == 1
+    for i in range(ddos.RECOVER_SAMPLES):
+        mon.tick(110.0 + i, NET1, [lvl1, HDR], None, TH)
+    assert mon.level == 1 and mon._notified_level == 1 and len(msgs) == 2
+    mon.tick(130.0, NET1, [lvl2, HDR], None, TH)
+    mon.tick(135.0, NET1, [lvl2, HDR], None, TH)
+    assert mon.level == 2 and len(msgs) == 3 and "SALDIRI" in msgs[2]

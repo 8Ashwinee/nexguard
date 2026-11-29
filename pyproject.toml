@@ -1,0 +1,11 @@
+[project]
+name = "nexguard"
+version = "0.1.0"
+description = "Localhost Linux server security panel: OPSEC audit, DDoS monitor, live GeoIP map, and SSH/TCP honeypot"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

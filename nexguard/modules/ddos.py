@@ -192,8 +192,7 @@ class Monitor:
                 self.since = s.ts
                 if self._notified_level >= 1:
                     self._alert(s, rising=False, was=was)
-                if self.level == 0:
-                    self._notified_level = 0
+                self._notified_level = self.level
         else:
             self._rise = self._calm = 0
             self.reasons = reasons

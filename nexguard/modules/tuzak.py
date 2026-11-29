@@ -27,7 +27,7 @@ COWRIE_LOG = Path(os.environ.get("NEXGUARD_COWRIE_LOG", "/var/lib/tuzak/log/cowr
 TAIL_BYTES = 8 * 1024 * 1024
 CACHE_SECONDS = 30
 
-_FAILED = re.compile(r"Failed (?:password|publickey) for (invalid user )?(.*) from (\S+) port \d+ ssh2$")
+_FAILED = re.compile(r"Failed (?:password|publickey) for (invalid user )?(.*) from (\S+) port \d+ ssh2(?::.*)?$")
 _ACCEPTED = re.compile(r"Accepted (\S+) for (.*) from (\S+) port \d+ ssh2")
 _CTRL = re.compile(r"[\x00-\x1f\x7f-\x9f‪-‮⁦-⁩]")
 

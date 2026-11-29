@@ -7,6 +7,8 @@ AUTH = [
     "2026-11-02T08:13:25+0000 debian sshd-session[2]: Failed password for root from 49.124.150.251 port 35707 ssh2",
     # saldırgan kullanıcı adına sahte " from " koyarsa IP yine sondan alınmalı
     "2026-11-02T08:13:26+0000 debian sshd-session[3]: Failed password for invalid user x from 1.2.3.4 port 1 ssh2 from 8.8.8.8 port 22 ssh2",
+    "2026-11-02T08:13:27+0000 debian sshd-session[3]: Failed publickey for root from 198.51.100.1 port 43210 ssh2: RSA SHA256:abc123xyz",
+    "2026-11-02T08:13:28+0000 debian sshd-session[3]: Failed publickey for invalid user admin from 203.0.113.5 port 55555 ssh2: ED25519 SHA256:xyz",
     "2026-11-02T08:14:00+0000 debian sshd-session[4]: Accepted publickey for root from 9.9.9.9 port 5 ssh2: ED25519 SHA256:abc",
     "2026-11-02T08:14:01+0000 debian sshd-session[5]: Connection closed by 58.247.18.34 port 34501",
 ]
@@ -18,8 +20,10 @@ def cow(**e):
 
 def test_parse_auth_counts_and_resists_injection():
     r = tuzak.parse_auth(AUTH)
-    assert [f["ip"] for f in r["failed"]] == ["49.124.150.251", "49.124.150.251", "8.8.8.8"]
+    assert [f["ip"] for f in r["failed"]] == ["49.124.150.251", "49.124.150.251", "8.8.8.8", "198.51.100.1", "203.0.113.5"]
     assert r["failed"][0]["invalid"] and not r["failed"][1]["invalid"]
+    assert not r["failed"][3]["invalid"] and r["failed"][3]["user"] == "root"
+    assert r["failed"][4]["invalid"] and r["failed"][4]["user"] == "admin"
     assert r["accepted"] == [{"ts": "2026-11-02T08:14:00+0000", "method": "publickey", "user": "root", "ip": "9.9.9.9"}]
 
 

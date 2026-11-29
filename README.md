@@ -2,6 +2,14 @@
   <img src="docs/banner.webp" alt="NexGuard: see what's happening on your server, without the data leaving it." width="100%">
 </p>
 
+<h1 align="center">NexGuard — Self-Hosted Linux Server Security Panel</h1>
+
+<p align="center">
+  <a href="https://nexguard.duckdns.org"><img src="https://img.shields.io/badge/site-nexguard.duckdns.org-2CE07F?style=flat-square" alt="Site"></a>
+  <img src="https://img.shields.io/badge/python-FastAPI-6cb6ff?style=flat-square" alt="Python FastAPI">
+  <img src="https://img.shields.io/badge/mode-Self--Hosted%20%7C%20Zero%20Cloud-8f8a7f?style=flat-square" alt="Self-Hosted Zero Cloud">
+</p>
+
 <p align="center">
   <b>A fully local panel that shows your server's security state on one screen.</b><br>
   <a href="https://nexguard.duckdns.org">nexguard.duckdns.org</a>
@@ -115,3 +123,5 @@ nexguard/
   static/         single CSS file, map and 3D globe scripts, detail drawer, satellite texture (NASA Blue Marble, public domain)
 tests/            pytest tests
 ```
+
+Maintained by [m3lon (m3lonxd)](https://github.com/m3lonxd).

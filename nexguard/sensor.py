@@ -145,6 +145,9 @@ class Window:
         self.src: dict[str, Counter] = {"tcp": Counter(), "udp": Counter(), "icmp": Counter(),
                                         "other": Counter(), "syn": Counter()}
         self.src_bytes: Counter = Counter()
+        self.proto_src_bytes: dict[str, Counter] = {
+            "tcp": Counter(), "udp": Counter(), "icmp": Counter(), "other": Counter()
+        }
         self.captured = 0
         self.captured_bytes = 0
         # Sahte adres ipuçları: sel paketlerinde kaynak başına TTL aralığı ve tüm selin TTL dağılımı.
@@ -165,6 +168,7 @@ class Window:
         self.bytes[name] += n
         self.src[name][src] += 1
         self.src_bytes[src] += n
+        self.proto_src_bytes[name][src] += n
         if syn:
             self.pkts["syn"] += 1
             self.src["syn"][src] += 1
@@ -226,7 +230,8 @@ class Window:
 
         top = {}
         for name, counter in self.src.items():
-            top[name] = [[ip, pps(n), mbps(self.src_bytes[ip]) if name != "syn" else 0.0,
+            proto_bytes = self.proto_src_bytes.get(name)
+            top[name] = [[ip, pps(n), mbps(proto_bytes[ip]) if proto_bytes is not None else 0.0,
                           "" if name == "tcp" else self.spoof_reason(ip, baseline)]
                          for ip, n in counter.most_common(TOP)]
         return {

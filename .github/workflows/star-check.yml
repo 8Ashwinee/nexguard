@@ -5,9 +5,11 @@ on:
     types: [opened, reopened, synchronize]
   watch:
     types: [started]
+  workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
   pull-requests: write
   statuses: write
 
@@ -30,6 +32,7 @@ jobs:
           import json
           import os
           import urllib.error
+          import urllib.parse
           import urllib.request
 
           TOKEN = os.environ["GITHUB_TOKEN"]
@@ -43,20 +46,25 @@ jobs:
           MARKER = "<!-- star-check-reminder -->"
           CONTEXT = "star-check"
           API_BASE = "https://api.github.com"
+          MAX_PAGES = 10
 
 
-          def gh_request(method, path, payload=None):
+          def gh_request(method, path, payload=None, use_auth=True):
               data = None if payload is None else json.dumps(payload).encode("utf-8")
+              headers = {
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "star-check",
+              }
+              if use_auth:
+                  headers["Authorization"] = f"Bearer {TOKEN}"
+              if data is not None:
+                  headers["Content-Type"] = "application/json"
               req = urllib.request.Request(
                   f"{API_BASE}{path}",
                   data=data,
                   method=method,
-                  headers={
-                      "Authorization": f"Bearer {TOKEN}",
-                      "Accept": "application/vnd.github+json",
-                      "X-GitHub-Api-Version": "2022-11-28",
-                      "Content-Type": "application/json",
-                  },
+                  headers=headers,
               )
               with urllib.request.urlopen(req, timeout=30) as resp:
                   raw = resp.read().decode("utf-8")
@@ -64,16 +72,23 @@ jobs:
 
 
           def is_stargazer(repo, login):
-              target = login.lower()
-              page = 1
-              while True:
-                  items = gh_request("GET", f"/repos/{repo}/stargazers?per_page=100&page={page}") or []
-                  for user in items:
-                      if (user.get("login") or "").lower() == target:
+              target_repo = repo.lower()
+              encoded_login = urllib.parse.quote(login, safe="")
+              for page in range(1, MAX_PAGES + 1):
+                  path = f"/users/{encoded_login}/starred?sort=created&direction=desc&per_page=100&page={page}"
+                  try:
+                      items = gh_request("GET", path, use_auth=True) or []
+                  except urllib.error.HTTPError as exc:
+                      if exc.code in (401, 403):
+                          items = gh_request("GET", path, use_auth=False) or []
+                      else:
+                          raise
+                  for item in items:
+                      if (item.get("full_name") or "").lower() == target_repo:
                           return True
                   if len(items) < 100:
                       return False
-                  page += 1
+              return False
 
 
           def post_status(repo, sha, state, description):
@@ -166,11 +181,27 @@ jobs:
                   page += 1
 
 
+          def handle_all_open_prs(repo):
+              page = 1
+              while True:
+                  pulls = gh_request("GET", f"/repos/{repo}/pulls?state=open&per_page=100&page={page}") or []
+                  for pr in pulls:
+                      author = (pr.get("user") or {}).get("login") or ""
+                      sha = (pr.get("head") or {}).get("sha") or ""
+                      if author and sha:
+                          handle_pr(repo, str(pr["number"]), author, sha)
+                  if len(pulls) < 100:
+                      break
+                  page += 1
+
+
           def main():
               if EVENT == "pull_request_target" and PR_NUMBER and PR_AUTHOR and PR_HEAD_SHA:
                   handle_pr(REPO, PR_NUMBER, PR_AUTHOR, PR_HEAD_SHA)
               elif EVENT == "watch":
                   handle_watch(REPO, ACTOR)
+              elif EVENT == "workflow_dispatch":
+                  handle_all_open_prs(REPO)
 
 
           if __name__ == "__main__":
